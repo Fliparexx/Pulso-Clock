@@ -1,9 +1,9 @@
 <div align="center">
-  <h1>⏰ Pulso Clock</h1>
-  <p><strong>Despierta a tu ritmo.</strong></p>
-  <p>Un despertador para Android con una charla breve y música que se adapta a cómo amaneces.</p>
+  <img src="docs/imagenes/portada.jpg" alt="Pulso Clock · Despierta a tu ritmo. Un reloj junto a una onda verde en un amanecer violeta.">
+  <p><strong>Un despertador para Android con una charla breve y música que se adapta a cómo amaneces.</strong></p>
   <a href="https://github.com/Fliparexx/Pulso-Clock/releases/download/v2.1/Pulso-Android-v2.1.apk"><img alt="Descargar el APK de Pulso Clock 2.1" src="https://img.shields.io/badge/Descargar_APK-v2.1-D6FA9D?style=for-the-badge"></a>
   <img alt="Android 10 o posterior" src="https://img.shields.io/badge/Android-10%2B-3B2D54?style=for-the-badge">
+  <p><a href="#un-vistazo">Capturas</a> · <a href="#primer-uso">Primer uso</a> · <a href="https://github.com/Fliparexx/Pulso-Clock/releases/tag/v2.1">Versión 2.1</a></p>
 </div>
 
 ## Un vistazo
