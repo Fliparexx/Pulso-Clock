@@ -40,3 +40,7 @@ Android cifra la clave antes de guardarla en el teléfono. Durante la charla, Pu
 ## Compilar
 
 Abre el proyecto en Android Studio con el SDK 35, JDK 17 y Gradle 8.9. Selecciona **Build APK(s)** o ejecuta `gradle :app:assembleDebug`. El paquete es `com.pulso.despertador`.
+
+## Créditos
+
+[@Fliparexx](https://github.com/Fliparexx) aportó la idea y dirigió el proyecto.
