@@ -1,54 +1,61 @@
 <div align="center">
-  <img src="docs/imagenes/portada.jpg" alt="Pulso Clock · Despierta a tu ritmo. Un reloj junto a una onda verde en un amanecer violeta.">
-  <p><strong>Un despertador para Android con una charla breve y música que se adapta a cómo amaneces.</strong></p>
-  <a href="https://github.com/Fliparexx/Pulso-Clock/releases/download/v2.3/Pulso-Android-v2.3.apk"><img alt="Descargar el APK de Pulso Clock 2.3" src="https://img.shields.io/badge/Descargar_APK-v2.3-D6FA9D?style=for-the-badge"></a>
-  <img alt="Android 10 o posterior" src="https://img.shields.io/badge/Android-10%2B-3B2D54?style=for-the-badge">
-  <p><a href="#un-vistazo">Capturas</a> · <a href="#idiomas">Idiomas</a> · <a href="#primer-uso">Primer uso</a> · <a href="https://github.com/Fliparexx/Pulso-Clock/releases/tag/v2.3">Versión 2.3</a> · <a href="LICENSE">Licencia MIT</a></p>
+  <p><strong>Read in</strong><br>
+  <strong>English</strong> · <a href="docs/readme/es-MX.md">Español (México)</a> · <a href="docs/readme/es.md">Español (neutro)</a> · <a href="docs/readme/fr.md">Français</a> · <a href="docs/readme/it.md">Italiano</a> · <a href="docs/readme/de.md">Deutsch</a> · <a href="docs/readme/pt-BR.md">Português (Brasil)</a><br>
+  <a href="docs/readme/pl.md">Polski</a> · <a href="docs/readme/ru.md">Русский</a> · <a href="docs/readme/ja.md">日本語</a> · <a href="docs/readme/ko.md">한국어</a> · <a href="docs/readme/zh-Hans.md">简体中文</a> · <a href="docs/readme/zh-Hant.md">繁體中文</a></p>
+  <img src="docs/imagenes/cover.png" alt="Pulso Clock">
+  <p><strong>An Android alarm clock that pairs a short morning chat with music for your mood.</strong></p>
+  <a href="https://github.com/Fliparexx/Pulso-Clock/releases/download/v2.3/Pulso-Android-v2.3.apk"><img alt="Download APK" src="https://img.shields.io/badge/v2.3-D6FA9D?style=for-the-badge&amp;label=Download%20APK"></a>
+  <img alt="Android 10 or later" src="https://img.shields.io/badge/Android-10%2B-3B2D54?style=for-the-badge">
+  <p><a href="#pulso-screenshots">Screenshots</a> · <a href="#pulso-app-languages">App languages</a> · <a href="#pulso-getting-started">Getting started</a> · <a href="https://github.com/Fliparexx/Pulso-Clock/releases/tag/v2.3">Release 2.3</a> · <a href="LICENSE">MIT License</a></p>
 </div>
 
-## Un vistazo
+<a name="pulso-screenshots"></a>
+
+## Screenshots
 
 <table align="center">
   <tr>
-    <th scope="col">Inicio</th>
-    <th scope="col">Charla al despertar</th>
+    <th scope="col">Home</th>
+    <th scope="col">Wake-up chat</th>
   </tr>
   <tr>
-    <td><img src="docs/capturas/inicio.png" alt="Inicio de Pulso con la próxima alarma y el botón Probar ahora" width="235"></td>
-    <td><img src="docs/capturas/charla.png" alt="Pantalla de charla de Pulso con opciones para hablar, escribir o empezar con música" width="235"></td>
+    <td><img src="docs/capturas/en/home.png" alt="Home" width="235"></td>
+    <td><img src="docs/capturas/en/chat.png" alt="Wake-up chat" width="235"></td>
   </tr>
 </table>
 
-## Tu mañana con Pulso
+## Your morning with Pulso
 
-- **Alarmas sin conexión.** Programa varias alarmas con nombre, días de repetición y posposición propios. Si coinciden, puedes atenderlas por separado. Desliza para apagar el timbre.
-- **Un timbre distinto cada día.** La alarma puede usar un fragmento de hasta 12 segundos del archivo de audio que Pulso reprodujo en la rutina de ayer. Para Spotify, YouTube Music, YouTube o cuando el archivo local no está disponible, usa uno de los siete tonos incluidos.
-- **Una charla al despertar.** Cuenta lo que tengas en mente. Gemini estima tu ánimo a partir de tus palabras y tu tono. Pulso puede leer la respuesta en voz alta mediante Android. Puedes ajustar el estilo de los mensajes o escribir cuando prefieras.
-- **Ánimo antes de la música.** Activa **Dar ánimo cada mañana** en **Preferencias → Música y mensajes**. Pulso muestra un mensaje de aliento y lo lee si tienes activado **Responder en voz alta**. **Empezar con música** también ofrece un mensaje sin necesidad de conectarse a Gemini.
-- **Música a tu gusto.** Pulso recuerda los artistas, géneros y canciones que mencionas o marcas con **Me gusta** o **No me gusta**. Puedes ver y borrar esa memoria en **Preferencias → Gustos aprendidos**.
-- **Tu reproductor favorito.** Elige Spotify, YouTube Music, YouTube o un archivo del teléfono. Los archivos locales admiten reproducción directa. Los servicios externos pueden abrir la canción o su búsqueda, según el reproductor. [Reproducción en Android](https://developer.android.com/guide/components/intents-common#Music)
+- **Offline alarms.** Set multiple alarms, each with its own name, repeat days, and snooze duration. Handle overlapping alarms one at a time. Slide to stop the alarm.
+- **A different sound every day.** Pulso can use up to 12 seconds of the local audio file it played during yesterday’s morning routine. It uses one of seven built-in sounds when the file is unavailable or the song came from Spotify, YouTube Music, or YouTube.
+- **A short morning chat.** Share what’s on your mind. Gemini estimates your mood from your words and tone. Pulso can read its response aloud with Android’s text-to-speech. Choose a message style or type when you prefer.
+- **Encouragement before music.** Turn on **Give me daily encouragement** under **Preferences** → **Music and messages**. Pulso shows an encouraging message and reads it aloud when **Read responses aloud** is on. **Start with music** also offers a message offline.
+- **Music that fits your taste.** Pulso remembers the artists, genres, and songs you talk about or mark with **Like** or **Dislike**. Review or clear what it learned under **Preferences** → **Learned preferences**.
+- **Choose your player.** Use Spotify, YouTube Music, YouTube, or an audio file on your phone. Local files play directly. External services can open the track or its search results, depending on the player. [Android playback](https://developer.android.com/guide/components/intents-common#Music)
 
-## Idiomas
+<a name="pulso-app-languages"></a>
 
-Cambia el idioma en **Preferencias → Idioma**. Pulso sigue el idioma de Android de forma predeterminada y usa español neutro si el idioma del teléfono no está disponible. La selección se aplica a la interfaz, los avisos, los mensajes sin conexión y las respuestas de Gemini. La lectura en voz alta depende de las voces instaladas en Android.
+## App languages
 
-Español (México), español neutro, inglés, francés, italiano, alemán, portugués (Brasil), polaco, ruso, japonés, coreano, chino simplificado y chino tradicional.
+Open **Preferences** → **Language** to choose any of the 13 supported languages. Pulso follows Android’s language by default and falls back to neutral Spanish when needed. The choice applies to the interface, alarm notifications, offline messages, and Gemini replies. Read-aloud uses the voices installed on Android.
 
-## Primer uso
+<a name="pulso-getting-started"></a>
 
-1. Descarga el APK e instálalo en **Android 10 o posterior**. [Descargar Pulso Clock 2.3](https://github.com/Fliparexx/Pulso-Clock/releases/download/v2.3/Pulso-Android-v2.3.apk)
-2. Agrega tu propia clave de Gemini en **Preferencias** y pulsa **Probar conexión**. [Google AI Studio](https://aistudio.google.com/apikey)
-3. Toca **Añadir alarma** y elige la hora, los días y la duración de la posposición. Android puede pedir permisos de alarmas exactas, avisos y pantalla completa. Ajusta el timbre con el volumen de alarma del teléfono.
-4. Abre **Probar ahora** para conocer la charla. Cuando suene la alarma, puedes abrirla con **Hablar con Pulso**.
+## Getting started
 
-## Privacidad
+1. Download and install the APK on **Android 10 or later**. [Download APK](https://github.com/Fliparexx/Pulso-Clock/releases/download/v2.3/Pulso-Android-v2.3.apk)
+2. Add your own Gemini API key in **Preferences**, then tap **Test connection**. [Google AI Studio](https://aistudio.google.com/apikey)
+3. Tap **Add alarm** and set the time, repeat days, and snooze duration. Android may request permission for exact alarms, notifications, and full-screen alerts. Set the ringtone level with the phone’s alarm volume.
+4. Tap **Try now** to try a morning chat. When the alarm rings, tap **Talk to Pulso** to start the chat.
 
-Android cifra la clave antes de guardarla en el teléfono. Durante la charla, Pulso envía a Gemini el fragmento de voz actual de hasta 15 segundos y el texto de los últimos intercambios. La app descarta el audio después de procesarlo y guarda los gustos en el teléfono. **Probar conexión** usa un mensaje de ejemplo, sin usar tu voz ni tus gustos. [Gemini API](https://ai.google.dev/api/generate-content)
+## Privacy
 
-## Compilar
+Pulso uses Android to encrypt the key before saving it on the phone. During a chat, it sends the current voice clip of up to 15 seconds and the text of recent turns to Gemini. Pulso discards the audio after processing and saves your music preferences on the phone. **Test connection** sends only a sample message to check the connection. [Gemini API](https://ai.google.dev/api/generate-content)
 
-Abre el proyecto en Android Studio con el SDK 35, JDK 17 y Gradle 8.9. Selecciona **Build APK(s)** o ejecuta `gradle :app:assembleDebug`. El paquete es `com.pulso.despertador`.
+## Building from source
 
-## Créditos
+Open the project in Android Studio with SDK 35, JDK 17, and Gradle 8.9. Choose **Build APK(s)** or run `gradle :app:assembleDebug`. The package name is `com.pulso.despertador`.
 
-[@Fliparexx](https://github.com/Fliparexx) aportó la idea y dirigió el proyecto.
+## Credits
+
+[@Fliparexx](https://github.com/Fliparexx) proposed the idea and led the project.
