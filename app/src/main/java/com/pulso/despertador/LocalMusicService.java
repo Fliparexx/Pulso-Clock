@@ -13,9 +13,11 @@ import android.media.MediaPlayer;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.widget.Toast;
+import java.time.LocalDate;
 
 public final class LocalMusicService extends Service {
     static final String PLAY = "com.pulso.despertador.PLAY_LOCAL";
+    static final String MORNING_SONG = "morningSong";
     private static final String STOP = "com.pulso.despertador.STOP_LOCAL";
     private MediaPlayer player;
     private AudioFocusRequest focus;
@@ -43,7 +45,17 @@ public final class LocalMusicService extends Service {
             player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
             player.setAudioAttributes(audio);
             player.setDataSource(this, intent.getData());
-            player.setOnPreparedListener(MediaPlayer::start);
+            player.setOnPreparedListener(ready -> {
+                if (player != ready) return;
+                try {
+                    ready.start();
+                    if (intent.getBooleanExtra(MORNING_SONG, false)) {
+                        WakeAudioHistory.remember(this, LocalDate.now(), intent.getData());
+                    }
+                } catch (IllegalStateException failed) {
+                    unavailable();
+                }
+            });
             player.setOnCompletionListener(ended -> stopSelf());
             player.setOnErrorListener((media, what, detail) -> { unavailable(); return true; });
             player.prepareAsync();

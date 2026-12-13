@@ -50,6 +50,7 @@ final class Preferences {
     String taste() { return data.getString("taste", ""); }
     String instructions() { return data.getString("instructions", ""); }
     boolean speak() { return data.getBoolean("conversationVoice", true); }
+    boolean encourage() { return data.getBoolean("dailyEncouragement", false); }
     String moodStyle(String mood) { return data.getString("style:" + mood, ""); }
     String recent() { return data.getString("recent", ""); }
 
@@ -57,10 +58,11 @@ final class Preferences {
         data.edit().putString("recent", song.titleLine()).apply();
     }
 
-    void save(String provider, String style, String goal, String taste, String instructions, boolean speak) {
+    void save(String provider, String style, String goal, String taste, String instructions, boolean speak,
+              boolean encourage) {
         data.edit().putString("provider", provider).putString("style", style).putString("goal", goal)
             .putString("taste", taste).putString("instructions", instructions)
-            .putBoolean("conversationVoice", speak).apply();
+            .putBoolean("conversationVoice", speak).putBoolean("dailyEncouragement", encourage).apply();
     }
 
     List<Taste> learned() {

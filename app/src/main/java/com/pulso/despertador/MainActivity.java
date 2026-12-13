@@ -32,6 +32,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -71,7 +72,10 @@ public final class MainActivity extends Activity {
     private boolean beginOnResume;
     private boolean visible;
     private TextToSpeech speech;
+    private boolean speechInitialized;
     private boolean speechReady;
+    private boolean encouragementRead;
+    private final Runnable voiceInitTimeout = () -> deliverMorning(false);
     private int connectionVersion;
     private boolean checkingConnection;
     private String connectionStatus = "";
@@ -92,6 +96,8 @@ public final class MainActivity extends Activity {
                 speechReady = speech.setLanguage(SPANISH) >= TextToSpeech.LANG_AVAILABLE
                     || speech.setLanguage(Locale.forLanguageTag("es")) >= TextToSpeech.LANG_AVAILABLE;
             }
+            speechInitialized = true;
+            if (pendingDelivery && "voice".equals(screen)) deliverMorning();
         }));
     }
 
@@ -118,6 +124,7 @@ public final class MainActivity extends Activity {
         beginOnResume = false;
         if (recorder != null) discardRecording();
         handler.removeCallbacks(automaticPlayback);
+        handler.removeCallbacks(voiceInitTimeout);
         shouldAutoplay = false;
         pendingDelivery = false;
         waitingForReply = false;
@@ -125,6 +132,7 @@ public final class MainActivity extends Activity {
         if ("voice".equals(target)) {
             result = null;
             song = null;
+            encouragementRead = false;
             voiceStatus = "";
             conversation.clear();
         }
@@ -477,14 +485,16 @@ public final class MainActivity extends Activity {
         shouldAutoplay = false;
         pendingDelivery = false;
         handler.removeCallbacks(automaticPlayback);
+        handler.removeCallbacks(voiceInitTimeout);
         if (speech != null) speech.stop();
     }
 
     private void completeOffline() {
         voiceStatus = "";
         selectMusic(Gemini.UNKNOWN, null);
-        result = new Gemini.Result(Gemini.UNKNOWN, offlineMessage(Gemini.UNKNOWN), "", "", "", "",
-            false, new ArrayList<>());
+        String message = offlineMessage(Gemini.UNKNOWN);
+        result = new Gemini.Result(Gemini.UNKNOWN, message, morningEncouragement(Gemini.UNKNOWN, "", message),
+            "", "", "", "", false, new ArrayList<>());
         waitingForReply = false;
         pendingDelivery = true;
         shouldAutoplay = song != null;
@@ -530,8 +540,8 @@ public final class MainActivity extends Activity {
         String message = reply.message().isEmpty() ? offlineMessage(mood) : reply.message();
         conversation.add(new Gemini.Turn(heard, message));
         while (conversation.size() > 6) conversation.remove(0);
-        result = new Gemini.Result(mood, message, reply.title(), reply.artist(), reply.favoriteId(),
-            heard, reply.followUp(), reply.tastes());
+        result = new Gemini.Result(mood, message, morningEncouragement(mood, reply.encouragement(), message),
+            reply.title(), reply.artist(), reply.favoriteId(), heard, reply.followUp(), reply.tastes());
         voiceStatus = "";
         selectMusic(mood, reply);
         waitingForReply = reply.followUp();
@@ -597,9 +607,7 @@ public final class MainActivity extends Activity {
     }
 
     private String offlineMessage(String mood) {
-        String selected = preferences.moodStyle(mood);
-        if (selected.isEmpty()) selected = preferences.style();
-        return switch (selected) {
+        return switch (messageStyle(mood)) {
             case "Con un chiste" -> "Tu cama ganó el primer asalto. Empata con los pies en el suelo y un vaso de agua.";
             case "Con una oración" -> "Que hoy encuentres calma para lo que pesa y fuerza para dar el siguiente paso. Amén.";
             case "Personalizado" -> preferences.instructions().trim().isEmpty()
@@ -611,6 +619,18 @@ public final class MainActivity extends Activity {
                 default -> "Elige una prioridad y empieza por el primer paso.";
             };
         };
+    }
+
+    private String messageStyle(String mood) {
+        String selected = preferences.moodStyle(mood);
+        return selected.isEmpty() ? preferences.style() : selected;
+    }
+
+    private String morningEncouragement(String mood, String suggestion, String message) {
+        if (!preferences.encourage()) return "";
+        if (result != null && !result.encouragement().isEmpty()) return result.encouragement();
+        if (!suggestion.isEmpty() && !suggestion.equalsIgnoreCase(message)) return suggestion;
+        return MorningEncouragement.forDay(mood, messageStyle(mood), LocalDate.now());
     }
 
     private void resultPage(LinearLayout page) {
@@ -625,6 +645,10 @@ public final class MainActivity extends Activity {
         ui.add(page, message, 12);
         ui.add(message, ui.text("Pulso", 15, Ui.PURPLE, true), 0);
         ui.add(message, ui.text(result.message(), 20, Ui.TEXT, true), 8);
+        if (!result.encouragement().isEmpty()) {
+            ui.add(message, ui.text("Ánimo para hoy", 15, Ui.PURPLE, true), 14);
+            ui.add(message, ui.text(result.encouragement(), 17, Ui.TEXT, false), 4);
+        }
         if (!Gemini.UNKNOWN.equals(result.mood())) {
             ui.add(message, ui.text("Ánimo estimado · " + result.mood(), 14, Ui.MUTED, false), 8);
         }
@@ -660,29 +684,43 @@ public final class MainActivity extends Activity {
     }
 
     private void deliverMorning() {
+        deliverMorning(true);
+    }
+
+    private void deliverMorning(boolean waitForVoice) {
         if (!visible) return;
         handler.removeCallbacks(automaticPlayback);
+        handler.removeCallbacks(voiceInitTimeout);
         if (!pendingDelivery) {
             armPlayback();
+            return;
+        }
+        if (preferences.speak() && !speechInitialized && waitForVoice) {
+            handler.postDelayed(voiceInitTimeout, 3_500);
             return;
         }
         pendingDelivery = false;
         if (preferences.speak() && speechReady) {
             final int version = analysisVersion;
             String utterance = "morning-" + version;
+            boolean includesEncouragement = !encouragementRead && !result.encouragement().isEmpty();
+            String spoken = includesEncouragement
+                ? result.message() + "\n" + result.encouragement() : result.message();
             speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) {}
-                @Override public void onDone(String id) { ready(id); }
-                @Override public void onError(String id) { ready(id); }
-                private void ready(String id) {
+                @Override public void onDone(String id) { ready(id, true); }
+                @Override public void onError(String id) { ready(id, false); }
+                private void ready(String id, boolean finished) {
                     if (utterance.equals(id)) handler.post(() -> {
                         if (analysisVersion != version) return;
+                        if (finished && includesEncouragement) encouragementRead = true;
                         armPlayback();
                     });
                 }
             });
-            if (speech.speak(result.message(), TextToSpeech.QUEUE_FLUSH, null, utterance) == TextToSpeech.SUCCESS) {
-                if (shouldAutoplay) handler.postDelayed(automaticPlayback, waitingForReply ? 45_000 : 25_000);
+            if (speech.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, utterance) == TextToSpeech.SUCCESS) {
+                long watchdog = Math.max(25_000, spoken.length() * 100L + 8_000);
+                if (shouldAutoplay) handler.postDelayed(automaticPlayback, watchdog);
                 return;
             }
         }
@@ -692,7 +730,8 @@ public final class MainActivity extends Activity {
     private void armPlayback() {
         handler.removeCallbacks(automaticPlayback);
         if (shouldAutoplay && visible) {
-            handler.postDelayed(automaticPlayback, waitingForReply ? 24_000 : 6500);
+            boolean giveReadingTime = result != null && !result.encouragement().isEmpty() && !encouragementRead;
+            handler.postDelayed(automaticPlayback, waitingForReply ? 24_000 : giveReadingTime ? 12_000 : 6_500);
         }
     }
 
@@ -707,7 +746,7 @@ public final class MainActivity extends Activity {
     private void playSong(boolean automatic) {
         if (song == null) return;
         try {
-            if (Music.play(this, song, automatic)) preferences.recordPlayed(song);
+            if (Music.play(this, song, automatic, true)) preferences.recordPlayed(song);
             else toast("No hay una app disponible para abrir esta canción.");
         } catch (IllegalStateException | SecurityException unavailable) {
             toast("No se pudo iniciar la música. Prueba desde el botón de la canción.");
@@ -752,8 +791,13 @@ public final class MainActivity extends Activity {
         read.setText("Responder en voz alta");
         read.setChecked(preferences.speak());
         ui.add(form, read, 8);
+        CheckBox encourage = new CheckBox(this);
+        encourage.setText("Dar ánimo cada mañana");
+        encourage.setChecked(preferences.encourage());
+        ui.add(form, encourage, 4);
         Runnable save = () -> preferences.save(value(provider), value(style), value(goal),
-            tastes.getText().toString().trim(), instruction.getText().toString().trim(), read.isChecked());
+            tastes.getText().toString().trim(), instruction.getText().toString().trim(),
+            read.isChecked(), encourage.isChecked());
         ui.add(form, ui.button("Guardar preferencias", true, () -> { save.run(); toast("Preferencias guardadas"); }), 8);
         ui.add(form, ui.button("Cambiar estilo según el ánimo", false, () -> { save.run(); moodStyleDialog(); }), 7);
         learnedPreferences(page, save);
@@ -776,7 +820,7 @@ public final class MainActivity extends Activity {
                 () -> new AlertDialog.Builder(this).setTitle(favorite.titleLine())
                     .setItems(new String[]{"Abrir", "Quitar de favoritos"}, (dialog, which) -> {
                         if (which == 0) {
-                            if (!Music.play(this, favorite, false)) toast("No se pudo abrir.");
+                            if (!Music.play(this, favorite, false, false)) toast("No se pudo abrir.");
                         } else {
                             save.run();
                             preferences.remove(favorite.id());
@@ -1028,6 +1072,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         visible = false;
         handler.removeCallbacks(automaticPlayback);
+        handler.removeCallbacks(voiceInitTimeout);
         if (speech != null) speech.stop();
         if (recorder != null) {
             discardRecording();

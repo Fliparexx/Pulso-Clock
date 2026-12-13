@@ -12,6 +12,7 @@ import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,12 +25,12 @@ final class Gemini {
     private static final String API = "https://generativelanguage.googleapis.com/v1beta/models/";
     static final String UNKNOWN = "No está claro";
     private static final String EXAMPLE_JSON = """
-        {"mood":"No está claro","message":"Tu respuesta aquí.","title":"","artist":"",
+        {"mood":"No está claro","message":"Tu respuesta aquí.","encouragement":"","title":"","artist":"",
          "favoriteId":"","heard":"","followUp":false,"likes":[],"dislikes":[]}
         """;
 
     record Turn(String person, String assistant) {}
-    record Result(String mood, String message, String title, String artist, String favoriteId,
+    record Result(String mood, String message, String encouragement, String title, String artist, String favoriteId,
                   String heard, boolean followUp, List<Preferences.Taste> tastes) {}
     private record Generation(Result result, String model) {}
 
@@ -108,7 +109,8 @@ final class Gemini {
         var settings = new JSONObject()
             .put("estilo_general", preferences.style()).put("instrucciones", preferences.instructions())
             .put("objetivo_musical", preferences.goal()).put("gustos_musicales", preferences.taste())
-            .put("servicio", preferences.provider()).put("ultima_cancion", preferences.recent());
+            .put("servicio", preferences.provider()).put("ultima_cancion", preferences.recent())
+            .put("aliento_diario", preferences.encourage());
         JSONObject moodStyles = new JSONObject();
         for (String mood : Preferences.MOODS) {
             String style = preferences.moodStyle(mood);
@@ -139,6 +141,11 @@ final class Gemini {
             sobre la mañana o la música y marca followUp=true. Al cerrar la charla, ofrece un
             paso concreto y usa followUp=false. Después de dos intercambios, favorece cerrar
             con una sugerencia, aunque el ánimo siga siendo incierto.
+            Si aliento_diario es true, escribe también en encouragement un mensaje de ánimo
+            distinto de message. Valida cómo amaneció la persona y propone un paso pequeño
+            para hoy. Mantén el estilo de mensaje que eligió. Usa una o dos frases breves,
+            sin promesas ni presión. Escribe el aliento aunque recomiendes música o hagas
+            una pregunta y no menciones canciones en ese campo. Si está desactivado, déjalo vacío.
             Usa heard para devolver lo que dijo la persona en esta intervención, de forma
             breve y fiel. En likes y dislikes registra solo gustos musicales duraderos que
             la persona expresó claramente ahora, en nombres cortos de canciones, artistas o
@@ -158,6 +165,7 @@ final class Gemini {
         }
         prompt += "\nCharla previa: " + turns;
         prompt += "\nPreferencias: " + settings;
+        prompt += "\nFecha local: " + LocalDate.now();
         prompt += "\nEstados disponibles: " + new JSONArray(Arrays.asList(Preferences.MOODS)).put(UNKNOWN);
         prompt += "\nForma de la respuesta: " + EXAMPLE_JSON;
 
@@ -226,7 +234,7 @@ final class Gemini {
         List<Preferences.Taste> tastes = new ArrayList<>();
         readTastes(tastes, result.optJSONArray("likes"), true);
         readTastes(tastes, result.optJSONArray("dislikes"), false);
-        return new Result(mood, message, shortText(result, "title", 140),
+        return new Result(mood, message, shortText(result, "encouragement", 180), shortText(result, "title", 140),
             shortText(result, "artist", 100), shortText(result, "favoriteId", 64),
             shortText(result, "heard", 340), result.optBoolean("followUp"), tastes);
     }

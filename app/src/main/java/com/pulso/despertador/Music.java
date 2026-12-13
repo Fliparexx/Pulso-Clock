@@ -54,12 +54,13 @@ final class Music {
             .orElse(group.isEmpty() ? null : group.get(0));
     }
 
-    static boolean play(Activity activity, Preferences.Favorite song, boolean automatic) {
+    static boolean play(Activity activity, Preferences.Favorite song, boolean automatic, boolean morningSong) {
         if (LOCAL.equals(song.provider())) {
             if (song.uri().isEmpty()) return false;
             Intent play = new Intent(activity, LocalMusicService.class)
                 .setAction(LocalMusicService.PLAY).setData(Uri.parse(song.uri()))
-                .putExtra("title", song.titleLine());
+                .putExtra("title", song.titleLine())
+                .putExtra(LocalMusicService.MORNING_SONG, morningSong);
             activity.startForegroundService(play);
             return true;
         }

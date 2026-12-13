@@ -6,26 +6,26 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
-import android.media.AudioAttributes;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.PowerManager;
+import java.time.Instant;
+import java.time.ZoneId;
 
 public final class AlarmRingService extends Service {
     private static final String CHANNEL = "ring";
     private static final int FLAGS = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private AlarmClock.Ring active;
-    private MediaPlayer player;
+    private AlarmSound sound;
     private AlarmClock clock;
 
     @Override public void onCreate() {
         super.onCreate();
         clock = new AlarmClock(this);
+        sound = new AlarmSound(this);
     }
 
     private final Runnable update = new Runnable() {
@@ -51,17 +51,7 @@ public final class AlarmRingService extends Service {
         }
         startForeground(10, notification(next));
         active = next;
-        if (player == null) {
-            AudioAttributes audio = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-            player = MediaPlayer.create(this, R.raw.pulso_alarm, audio, 0);
-            if (player != null) {
-                player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
-                player.setLooping(true);
-                player.start();
-            }
-        }
+        sound.start(Instant.ofEpochMilli(next.at()).atZone(ZoneId.systemDefault()).toLocalDate());
         handler.removeCallbacks(update);
         handler.postDelayed(update, 350);
         return START_STICKY;
@@ -109,7 +99,7 @@ public final class AlarmRingService extends Service {
 
     @Override public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if (player != null) player.release();
+        sound.stop();
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }
