@@ -1,5 +1,6 @@
 package com.pulso.despertador;
 
+import android.content.Context;
 import android.util.Base64;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -25,7 +26,7 @@ final class Gemini {
     private static final String API = "https://generativelanguage.googleapis.com/v1beta/models/";
     static final String UNKNOWN = "No está claro";
     private static final String EXAMPLE_JSON = """
-        {"mood":"No está claro","message":"Tu respuesta aquí.","encouragement":"","title":"","artist":"",
+        {"mood":"No está claro","message":"…","encouragement":"","title":"","artist":"",
          "favoriteId":"","heard":"","followUp":false,"likes":[],"dislikes":[]}
         """;
 
@@ -44,37 +45,38 @@ final class Gemini {
 
     private Gemini() {}
 
-    static Result analyze(String key, byte[] audio, String text, Preferences preferences,
+    static Result analyze(Context context, String key, byte[] audio, String text, Preferences preferences,
                           List<Turn> history)
         throws Exception {
-        return generate(key, request(audio, text, preferences, history)).result();
+        return generate(context, key, request(AppLanguage.locale(context), audio, text, preferences, history)).result();
     }
 
-    static String checkConnection(String key) throws Exception {
+    static String checkConnection(Context context, String key) throws Exception {
         JSONArray parts = new JSONArray().put(new JSONObject().put("text",
             "Esta es una prueba de conexión de Pulso. Responde solo con un objeto JSON con esta forma. "
-            + "En message escribe «Conexión verificada».\n" + EXAMPLE_JSON));
-        return generate(key, body(parts)).model();
+            + "En message confirma que la conexión funciona en " + AppLanguage.voiceLanguage(AppLanguage.locale(context))
+            + ".\n" + EXAMPLE_JSON));
+        return generate(context, key, body(parts)).model();
     }
 
-    private static Generation generate(String key, JSONObject request) throws Exception {
-        if (key.isEmpty()) throw new ApiProblem(0, "Agrega tu clave de Gemini en Preferencias.");
+    private static Generation generate(Context context, String key, JSONObject request) throws Exception {
+        if (key.isEmpty()) throw new ApiProblem(0, context.getString(R.string.gemini_add_key));
         byte[] payload = request.toString().getBytes(StandardCharsets.UTF_8);
         try {
-            return new Generation(parse(send(MODEL, key, payload)), MODEL);
+            return new Generation(parse(context, send(context, MODEL, key, payload)), MODEL);
         } catch (ApiProblem error) {
             if (error.status == 404) {
-                return new Generation(parse(send(COMPATIBLE_MODEL, key, payload)), COMPATIBLE_MODEL);
+                return new Generation(parse(context, send(context, COMPATIBLE_MODEL, key, payload)), COMPATIBLE_MODEL);
             }
             if (error.status == 503) {
                 Thread.sleep(650);
-                return new Generation(parse(send(MODEL, key, payload)), MODEL);
+                return new Generation(parse(context, send(context, MODEL, key, payload)), MODEL);
             }
             throw error;
         }
     }
 
-    private static JSONObject send(String model, String key, byte[] payload) throws Exception {
+    private static JSONObject send(Context context, String model, String key, byte[] payload) throws Exception {
         var connection = (HttpURLConnection) new URL(API + model + ":generateContent").openConnection();
         try {
             connection.setRequestMethod("POST");
@@ -94,7 +96,7 @@ final class Gemini {
                 } catch (JSONException | IOException ignored) {
                     // The status still identifies the problem if Google returns a non-JSON error.
                 }
-                throw new ApiProblem(status, errorMessage(status, detail));
+                throw new ApiProblem(status, context.getString(errorResource(status, detail), status));
             }
             try (var response = connection.getInputStream()) {
                 return new JSONObject(readResponse(response));
@@ -104,7 +106,7 @@ final class Gemini {
         }
     }
 
-    static JSONObject request(byte[] audio, String text, Preferences preferences,
+    static JSONObject request(Locale locale, byte[] audio, String text, Preferences preferences,
                               List<Turn> history) throws JSONException {
         var settings = new JSONObject()
             .put("estilo_general", preferences.style()).put("instrucciones", preferences.instructions())
@@ -131,7 +133,7 @@ final class Gemini {
         }
         settings.put("favoritos", favorites);
         String prompt = """
-            Conversa en español con la persona que acaba de despertar. Responde a su última
+            Conversa con la persona que acaba de despertar. Responde a su última
             intervención, con una a tres frases naturales, y retoma lo pertinente de la charla.
             Estima su ánimo sin pedirle que lo nombre. Combina el contenido con señales de ritmo
             y energía si hay voz. Si el clip es silencio, ruido o tiene poca evidencia, usa
@@ -147,7 +149,8 @@ final class Gemini {
             sin promesas ni presión. Escribe el aliento aunque recomiendes música o hagas
             una pregunta y no menciones canciones en ese campo. Si está desactivado, déjalo vacío.
             Usa heard para devolver lo que dijo la persona en esta intervención, de forma
-            breve y fiel. En likes y dislikes registra solo gustos musicales duraderos que
+            breve y fiel, conservando el idioma original de lo que dijo. En likes y dislikes
+            registra solo gustos musicales duraderos que
             la persona expresó claramente ahora, en nombres cortos de canciones, artistas o
             géneros. No guardes ánimo, datos personales, suposiciones, ni lo que quiera oír
             solo hoy. No guardes los gustos que propongas tú.
@@ -156,13 +159,15 @@ final class Gemini {
             encaja, devuelve su id exacto. Si no, sugiere una canción real por título y artista.
             Si no estás seguro del tema, deja título y artista en blanco.
             Devuelve solo un objeto JSON con las claves del ejemplo. Copia la estructura, no su
-            mensaje de ejemplo. En mood usa uno de los estados indicados. En followUp usa true
+            mensaje de ejemplo. En mood copia literalmente uno de los estados indicados,
+            que son identificadores internos en español. En followUp usa true
             o false, y en likes y dislikes usa listas de cadenas, aunque estén vacías.
             """;
         JSONArray turns = new JSONArray();
         for (Turn turn : history) {
             turns.put(new JSONObject().put("persona", turn.person()).put("pulso", turn.assistant()));
         }
+        prompt += "\nIdioma obligatorio para message y encouragement: " + AppLanguage.voiceLanguage(locale) + ".";
         prompt += "\nCharla previa: " + turns;
         prompt += "\nPreferencias: " + settings;
         prompt += "\nFecha local: " + LocalDate.now();
@@ -186,7 +191,7 @@ final class Gemini {
         return new JSONObject().put("contents", new JSONArray().put(content)).put("generationConfig", config);
     }
 
-    static Result parse(JSONObject response) throws IOException {
+    static Result parse(Context context, JSONObject response) throws IOException {
         JSONArray candidates = response.optJSONArray("candidates");
         boolean blocked = false;
         boolean incomplete = false;
@@ -221,11 +226,9 @@ final class Gemini {
         }
         JSONObject feedback = response.optJSONObject("promptFeedback");
         if (blocked || (feedback != null && !feedback.optString("blockReason").isEmpty())) {
-            throw new ApiProblem(0, "Gemini no procesó este turno. Prueba con otra frase.");
+            throw new ApiProblem(0, context.getString(R.string.gemini_blocked));
         }
-        String detail = incomplete ? "Gemini devolvió una respuesta incompleta."
-            : "Gemini respondió, pero Pulso no pudo leer el formato. Inténtalo de nuevo.";
-        throw new ApiProblem(0, detail);
+        throw new ApiProblem(0, context.getString(incomplete ? R.string.gemini_incomplete : R.string.gemini_unreadable));
     }
 
     private static Result readResult(JSONObject result, String message) {
@@ -254,8 +257,7 @@ final class Gemini {
         return value.substring(0, Math.min(value.length(), limit));
     }
 
-    static String errorMessage(int status, JSONObject error) {
-        String code = " (HTTP " + status + ").";
+    static int errorResource(int status, JSONObject error) {
         String apiStatus = error == null ? "" : error.optString("status");
         String message = error == null ? "" : error.optString("message").toLowerCase(Locale.ROOT);
         JSONArray details = error == null ? null : error.optJSONArray("details");
@@ -264,36 +266,34 @@ final class Gemini {
             if (detail == null) continue;
             String reason = detail.optString("reason");
             if (reason.equals("API_KEY_INVALID") || reason.equals("API_KEY_EXPIRED")) {
-                return "Google rechazó la clave de Gemini" + code + " Revisa la clave en Preferencias.";
+                return R.string.gemini_invalid_key;
             }
             if (reason.startsWith("API_KEY_") || reason.equals("SERVICE_DISABLED")) {
-                return "La clave o el proyecto tienen restringido el acceso a Gemini" + code;
+                return R.string.gemini_restricted;
             }
         }
-        if (status == 401 || status == 403) return "Google denegó el acceso a Gemini" + code
-            + " Revisa la clave y los permisos del proyecto en Google AI Studio.";
-        if (status == 404) return "El modelo de Gemini no está disponible para tu proyecto" + code;
-        if (status == 429) return "Tu proyecto alcanzó un límite de uso de Gemini" + code;
-        if (status >= 500) return "El servicio de Gemini devolvió un error temporal" + code;
+        if (status == 401 || status == 403) return R.string.gemini_denied;
+        if (status == 404) return R.string.gemini_model_missing;
+        if (status == 429) return R.string.gemini_quota;
+        if (status >= 500) return R.string.gemini_temporary;
         if (status == 400 && "FAILED_PRECONDITION".equals(apiStatus)) {
-            return "Google no pudo ejecutar la solicitud con la configuración del proyecto" + code
-                + " Revisa la disponibilidad o facturación en Google AI Studio.";
+            return R.string.gemini_project;
         }
         if (status == 400 && (message.contains("audio") || message.contains("wav") || message.contains("mime type"))) {
-            return "Gemini rechazó el archivo de voz" + code + " Prueba con un mensaje escrito.";
+            return R.string.gemini_audio_rejected;
         }
-        if (status == 400) return "Gemini rechazó el formato de la solicitud" + code;
-        return "La solicitud a Gemini falló" + code;
+        if (status == 400) return R.string.gemini_invalid_request;
+        return R.string.gemini_failed;
     }
 
-    static String describe(Exception failure) {
+    static String describe(Context context, Exception failure) {
         if (failure instanceof ApiProblem) return failure.getMessage();
-        if (failure instanceof SocketTimeoutException) return "Gemini tardó demasiado en responder. Inténtalo de nuevo.";
-        if (failure instanceof UnknownHostException) return "Pulso no pudo encontrar el servicio de Gemini. Comprueba la conexión.";
-        if (failure instanceof SSLException) return "Pulso no pudo establecer una conexión segura con Gemini.";
-        if (failure instanceof IOException) return "La conexión con Gemini se interrumpió. Comprueba internet.";
-        if (failure instanceof JSONException) return "Gemini devolvió una respuesta que Pulso no pudo leer.";
-        return "Pulso no pudo usar la clave guardada. Prueba la conexión en Preferencias.";
+        if (failure instanceof SocketTimeoutException) return context.getString(R.string.gemini_timeout);
+        if (failure instanceof UnknownHostException) return context.getString(R.string.gemini_dns);
+        if (failure instanceof SSLException) return context.getString(R.string.gemini_tls);
+        if (failure instanceof IOException) return context.getString(R.string.gemini_network);
+        if (failure instanceof JSONException) return context.getString(R.string.gemini_unreadable);
+        return context.getString(R.string.gemini_key_unreadable);
     }
 
     private static String readResponse(InputStream input) throws IOException {

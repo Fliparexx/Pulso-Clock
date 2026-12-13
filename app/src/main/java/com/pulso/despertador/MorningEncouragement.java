@@ -1,31 +1,27 @@
 package com.pulso.despertador;
 
+import android.content.Context;
 import java.time.LocalDate;
 
 final class MorningEncouragement {
-    private static final String[] STEPS = {
-        "Toma agua y elige una tarea pequeña para empezar.",
-        "Escribe el siguiente paso y date unos minutos para intentarlo.",
-        "Abre la cortina, respira un momento y empieza por lo más sencillo.",
-        "Elige una sola prioridad para esta mañana.",
-        "Date un minuto de calma antes de pensar en todo lo demás.",
-        "Busca algo que te haga bien, aunque sea un descanso corto.",
-        "Piensa en una cosa que puedas hacer hoy a tu propio ritmo."
+    private static final int[] STEPS = {
+        R.string.step_water, R.string.step_write, R.string.step_curtain, R.string.step_priority,
+        R.string.step_pause, R.string.step_rest, R.string.step_pace
     };
 
     private MorningEncouragement() {}
 
-    static String forDay(String mood, String style, LocalDate day) {
-        String start = switch (style) {
-            case "Con una oración" -> "Que hoy tengas calma para lo difícil y fuerza para dar el primer paso.";
-            case "Con un chiste" -> "Tu almohada ya hizo su parte. A ti te basta con un primer paso.";
+    static String forDay(Context context, String mood, String style, LocalDate day) {
+        int start = switch (style) {
+            case "Con una oración" -> R.string.encourage_prayer;
+            case "Con un chiste" -> R.string.encourage_joke;
             default -> switch (mood) {
-                case "Cansado" -> "Hoy puedes empezar despacio. Un paso pequeño también cuenta.";
-                case "Preocupado" -> "No tienes que resolver toda la mañana de una sola vez.";
-                case "Desanimado" -> "Está bien que hoy cueste. Sé paciente contigo.";
-                default -> "Date permiso de empezar a tu ritmo.";
+                case "Cansado" -> R.string.encourage_tired;
+                case "Preocupado" -> R.string.encourage_worried;
+                case "Desanimado" -> R.string.encourage_low;
+                default -> R.string.encourage_default;
             };
         };
-        return start + " " + STEPS[day.getDayOfWeek().getValue() - 1];
+        return context.getString(start) + " " + context.getString(STEPS[day.getDayOfWeek().getValue() - 1]);
     }
 }

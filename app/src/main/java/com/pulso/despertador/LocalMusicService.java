@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -66,21 +67,22 @@ public final class LocalMusicService extends Service {
     }
 
     private Notification notification(String title) {
+        Context language = AppLanguage.wrap(this);
         final int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel("music", "Música de Pulso", NotificationManager.IMPORTANCE_LOW));
+            new NotificationChannel("music", language.getString(R.string.pulso_music), NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 120,
             new Intent(this, MainActivity.class), flags);
         PendingIntent stop = PendingIntent.getService(this, 121,
             new Intent(this, LocalMusicService.class).setAction(STOP), flags);
         return new Notification.Builder(this, "music").setContentTitle(title)
-            .setContentText("Música de Pulso").setSmallIcon(R.drawable.notification_icon)
+            .setContentText(language.getString(R.string.pulso_music)).setSmallIcon(R.drawable.notification_icon)
             .setCategory(Notification.CATEGORY_TRANSPORT).setOngoing(true).setContentIntent(open)
-            .addAction(new Notification.Action.Builder(null, "Detener", stop).build()).build();
+            .addAction(new Notification.Action.Builder(null, language.getString(R.string.stop_music), stop).build()).build();
     }
 
     private void unavailable() {
-        Toast.makeText(this, "No se pudo reproducir el archivo de audio.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, AppLanguage.wrap(this).getString(R.string.audio_failed), Toast.LENGTH_LONG).show();
         stopSelf();
     }
 

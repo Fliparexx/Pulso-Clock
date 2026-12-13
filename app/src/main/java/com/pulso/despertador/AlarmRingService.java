@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
@@ -58,8 +59,9 @@ public final class AlarmRingService extends Service {
     }
 
     private Notification notification(AlarmClock.Ring ring) {
+        Context language = AppLanguage.wrap(this);
         NotificationManager notifications = getSystemService(NotificationManager.class);
-        NotificationChannel channel = new NotificationChannel(CHANNEL, "Despertador",
+        NotificationChannel channel = new NotificationChannel(CHANNEL, language.getString(R.string.alarm_channel),
             NotificationManager.IMPORTANCE_HIGH);
         channel.setSound(null, null);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -69,20 +71,21 @@ public final class AlarmRingService extends Service {
         PendingIntent screen = PendingIntent.getActivity(this, 90, show, FLAGS);
         AlarmClock.Entry entry = clock.entry(ring.id());
         int snoozeMinutes = entry == null ? 5 : entry.plan().snoozeMinutes();
-        String title = entry == null || entry.label().isEmpty() ? "Suena tu alarma" : entry.label();
+        String title = entry == null || entry.label().isEmpty()
+            ? language.getString(R.string.alarm_ringing) : entry.label();
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.notification_icon)
             .setContentTitle(title)
-            .setContentText("Desliza para apagarla o habla con Pulso")
+            .setContentText(language.getString(R.string.alarm_actions))
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(screen)
             .setFullScreenIntent(screen, true)
-            .addAction(new Notification.Action.Builder(null, "Posponer " + snoozeMinutes + " min",
+            .addAction(new Notification.Action.Builder(null, language.getString(R.string.snooze_minutes, snoozeMinutes),
                 action(91, AlarmClock.SNOOZE, ring)).build())
-            .addAction(new Notification.Action.Builder(null, "Apagar",
+            .addAction(new Notification.Action.Builder(null, language.getString(R.string.dismiss),
                 action(92, AlarmClock.STOP, ring)).build());
         if (Build.VERSION.SDK_INT >= 31) {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
